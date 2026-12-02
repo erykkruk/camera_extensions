@@ -2373,6 +2373,55 @@ void main() {
     },
   );
 
+  test(
+    'dispose clears an active video recording so the next one can start',
+    () async {
+      // Arrange
+      final camera = AndroidCameraCameraX();
+      PigeonOverrides.deviceOrientationManager_new =
+          ({
+            required void Function(DeviceOrientationManager, String)
+            onDeviceOrientationChanged,
+          }) => MockDeviceOrientationManager();
+      camera.preview = MockPreview();
+      camera.processCameraProvider = MockProcessCameraProvider();
+      camera.liveCameraState = MockLiveCameraState();
+      camera.imageAnalysis = MockImageAnalysis();
+      camera.recording = MockRecording();
+      camera.pendingRecording = MockPendingRecording();
+      camera.videoOutputPath = 'test/path.mp4';
+
+      // Act
+      await camera.dispose(3);
+
+      // Assert
+      expect(camera.recording, isNull);
+      expect(camera.pendingRecording, isNull);
+      expect(camera.videoOutputPath, isNull);
+    },
+  );
+
+  test(
+    'dispose without an active video recording leaves the recording state empty',
+    () async {
+      // Arrange
+      final camera = AndroidCameraCameraX();
+      PigeonOverrides.deviceOrientationManager_new =
+          ({
+            required void Function(DeviceOrientationManager, String)
+            onDeviceOrientationChanged,
+          }) => MockDeviceOrientationManager();
+
+      // Act
+      await camera.dispose(3);
+
+      // Assert
+      expect(camera.recording, isNull);
+      expect(camera.pendingRecording, isNull);
+      expect(camera.videoOutputPath, isNull);
+    },
+  );
+
   test('onCameraInitialized stream emits CameraInitializedEvents', () async {
     final camera = AndroidCameraCameraX();
     const cameraId = 16;

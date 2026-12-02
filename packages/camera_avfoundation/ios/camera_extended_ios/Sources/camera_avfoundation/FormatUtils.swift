@@ -14,6 +14,22 @@ import AVFoundation
 typealias VideoDimensionsConverter = (CaptureDeviceFormat) -> CMVideoDimensions
 
 enum FormatUtils {
+  /// Pixel format subtypes the Flutter engine cannot render.
+  ///
+  /// The iPhone 17 cameras offer 'btp2' (kCVPixelFormatType_96VersatileBayerPacked12), a lossy
+  /// compressed format, and at 12 MP and above it is the only format they offer. Selecting it
+  /// crashes the app with "Unsupported pixel format type" as soon as the first frame arrives.
+  /// See https://github.com/flutter/flutter/issues/175828.
+  static let unsupportedPixelFormatSubTypes: [FourCharCode] = [
+    1_651_798_066  // 'btp2'
+  ]
+
+  /// Whether the Flutter engine can render frames of the given capture device format.
+  static func isFormatSupportedByEngine(_ format: CaptureDeviceFormat) -> Bool {
+    let subType = CMFormatDescriptionGetMediaSubType(format.formatDescription)
+    return !unsupportedPixelFormatSubTypes.contains(subType)
+  }
+
   /// Returns the target aspect ratio value for a given PlatformCameraAspectRatio.
   static func targetAspectRatio(for aspectRatio: FCPPlatformCameraAspectRatio) -> Double? {
     switch aspectRatio {
@@ -46,6 +62,50 @@ enum FormatUtils {
     let dimensions = videoDimensionsConverter(format)
     let formatRatio = aspectRatio(for: dimensions)
     return abs(formatRatio - targetRatio) < tolerance
+  }
+
+  /// Finds the highest available non-square resolution in terms of pixel count for the given
+  /// device, skipping pixel formats the Flutter engine cannot render.
+  /// Preferred are formats with the same subtype as current activeFormat.
+  static func highestResolutionFormat(
+    for captureDevice: CaptureDevice,
+    videoDimensionsConverter: VideoDimensionsConverter
+  ) -> CaptureDeviceFormat? {
+    let preferredSubType = CMFormatDescriptionGetMediaSubType(
+      captureDevice.flutterActiveFormat.formatDescription)
+    var bestFormat: CaptureDeviceFormat? = nil
+    var maxPixelCount: UInt = 0
+    var isBestSubTypePreferred = false
+
+    for format in captureDevice.flutterFormats {
+      if !isFormatSupportedByEngine(format) {
+        continue
+      }
+
+      let resolution = videoDimensionsConverter(format)
+      let height = UInt(resolution.height)
+      let width = UInt(resolution.width)
+
+      // The iPhone 17 Center Stage front sensor is square, and ResolutionPreset.max picked its
+      // 4032x4032 format. Square output stays available through CameraAspectRatio.ratio1x1.
+      if height == width {
+        continue
+      }
+
+      let pixelCount = height * width
+      let subType = CMFormatDescriptionGetMediaSubType(format.formatDescription)
+      let isSubTypePreferred = subType == preferredSubType
+
+      if pixelCount > maxPixelCount
+        || (pixelCount == maxPixelCount && isSubTypePreferred && !isBestSubTypePreferred)
+      {
+        bestFormat = format
+        maxPixelCount = pixelCount
+        isBestSubTypePreferred = isSubTypePreferred
+      }
+    }
+
+    return bestFormat
   }
 
   /// Finds the best format matching the requested aspect ratio and resolution preset.
@@ -87,6 +147,10 @@ enum FormatUtils {
     var isBestSubTypePreferred = false
 
     for format in captureDevice.flutterFormats {
+      if !isFormatSupportedByEngine(format) {
+        continue
+      }
+
       // Check if format matches the target aspect ratio
       if !formatMatchesAspectRatio(
         format, targetRatio: targetRatio,
@@ -171,6 +235,10 @@ enum FormatUtils {
     var isBestSubTypePreferred = true
 
     for format in captureDevice.flutterFormats {
+      if !isFormatSupportedByEngine(format) {
+        continue
+      }
+
       let resolution = videoDimensionsConverter(format)
       if resolution.width != targetResolution.width || resolution.height != targetResolution.height
       {

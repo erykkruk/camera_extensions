@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.13.0
+
+* Same API as 1.2.0, no code changes. The version moves past the 2.12.x releases that were published to pub.dev by mistake in December 2025, so pub.dev no longer reports this package's dependents as using an outdated version. `camera_extended`, `camera_extended_android` and `camera_extended_ios` now require `^2.13.0`, so the 2.12.x releases (which lack `takePictureAsBytes`) can never be resolved.
+
 ## 1.2.0
 
 * Sync with upstream `camera_platform_interface` changes up to `camera` 0.12.0+1

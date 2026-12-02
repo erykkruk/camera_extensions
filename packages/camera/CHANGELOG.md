@@ -1,3 +1,10 @@
+## 1.2.10
+
+- Fixes a crash on iPhone 17 models with `ResolutionPreset.max` or a non-default `CameraAspectRatio` (in `camera_extended_ios` 1.2.3).
+- Fixes video recording after the camera was disposed during a recording, for example when the app went to the background, and a leaked thread per photo on Android (in `camera_extended_android` 1.2.2).
+- Requires `camera_extended_platform_interface` ^2.13.0, which has the same API as 1.2.0.
+- Requires `camera_extended_android` 1.2.2 and `camera_extended_ios` 1.2.3.
+
 ## 1.2.9
 
 - No analyzer warnings on Flutter 3.50, which deprecates `package:flutter/material.dart`. Files that use no Material widgets now import `package:flutter/widgets.dart`. Files that use Material widgets keep the old import with an ignore comment, because its replacement `material_ui` requires Flutter 3.47 or newer. No API or behaviour changes, and the minimum SDK stays the same.

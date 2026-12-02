@@ -10,10 +10,11 @@ import androidx.camera.core.ImageCapture;
 import androidx.camera.core.ImageCaptureException;
 import androidx.camera.core.ImageProxy;
 import androidx.camera.core.resolutionselector.ResolutionSelector;
+import androidx.core.content.ContextCompat;
 import java.io.File;
 import java.io.IOException;
 import java.nio.ByteBuffer;
-import java.util.concurrent.Executors;
+import java.util.concurrent.Executor;
 import kotlin.Result;
 import kotlin.Unit;
 import kotlin.jvm.functions.Function1;
@@ -102,8 +103,7 @@ class ImageCaptureProxyApi extends PigeonApiImageCapture {
     final ImageCapture.OnImageSavedCallback onImageSavedCallback =
         createOnImageSavedCallback(temporaryCaptureFile, callback);
 
-    pigeonInstance.takePicture(
-        outputFileOptions, Executors.newSingleThreadExecutor(), onImageSavedCallback);
+    pigeonInstance.takePicture(outputFileOptions, getCallbackExecutor(), onImageSavedCallback);
   }
 
   @Override
@@ -111,7 +111,7 @@ class ImageCaptureProxyApi extends PigeonApiImageCapture {
       @NonNull ImageCapture pigeonInstance,
       @NonNull Function1<? super Result<byte[]>, Unit> callback) {
     pigeonInstance.takePicture(
-        Executors.newSingleThreadExecutor(),
+        getCallbackExecutor(),
         new ImageCapture.OnImageCapturedCallback() {
           @Override
           public void onCaptureSuccess(@NonNull ImageProxy imageProxy) {
@@ -141,6 +141,13 @@ class ImageCaptureProxyApi extends PigeonApiImageCapture {
   @Override
   public ResolutionSelector resolutionSelector(@NonNull ImageCapture pigeonInstance) {
     return pigeonInstance.getResolutionSelector();
+  }
+
+  // A new single-thread executor per capture was never shut down, so every photo leaked one
+  // thread. The callbacks only copy bytes or report a path, which is cheap on the main thread.
+  @NonNull
+  Executor getCallbackExecutor() {
+    return ContextCompat.getMainExecutor(getPigeonRegistrar().getContext());
   }
 
   ImageCapture.OutputFileOptions createImageCaptureOutputFileOptions(@NonNull File file) {

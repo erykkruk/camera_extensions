@@ -257,7 +257,9 @@ final class DefaultCamera: NSObject, Camera {
   ) throws {
     switch resolutionPreset {
     case .max:
-      if let bestFormat = highestResolutionFormat(forCaptureDevice: captureDevice) {
+      if let bestFormat = FormatUtils.highestResolutionFormat(
+        for: captureDevice, videoDimensionsConverter: videoDimensionsConverter)
+      {
         videoCaptureSession.sessionPreset = .inputPriority
         do {
           try captureDevice.lockForConfiguration()
@@ -318,37 +320,6 @@ final class DefaultCamera: NSObject, Camera {
     let size = videoDimensionsConverter(captureDevice.flutterActiveFormat)
     previewSize = CGSize(width: CGFloat(size.width), height: CGFloat(size.height))
     audioCaptureSession.sessionPreset = videoCaptureSession.sessionPreset
-  }
-
-  /// Finds the highest available resolution in terms of pixel count for the given device.
-  /// Preferred are formats with the same subtype as current activeFormat.
-  private func highestResolutionFormat(forCaptureDevice captureDevice: CaptureDevice)
-    -> CaptureDeviceFormat?
-  {
-    let preferredSubType = CMFormatDescriptionGetMediaSubType(
-      captureDevice.flutterActiveFormat.formatDescription)
-    var bestFormat: CaptureDeviceFormat? = nil
-    var maxPixelCount: UInt = 0
-    var isBestSubTypePreferred = false
-
-    for format in captureDevice.flutterFormats {
-      let resolution = videoDimensionsConverter(format)
-      let height = UInt(resolution.height)
-      let width = UInt(resolution.width)
-      let pixelCount = height * width
-      let subType = CMFormatDescriptionGetMediaSubType(format.formatDescription)
-      let isSubTypePreferred = subType == preferredSubType
-
-      if pixelCount > maxPixelCount
-        || (pixelCount == maxPixelCount && isSubTypePreferred && !isBestSubTypePreferred)
-      {
-        bestFormat = format
-        maxPixelCount = pixelCount
-        isBestSubTypePreferred = isSubTypePreferred
-      }
-    }
-
-    return bestFormat
   }
 
   func setUpCaptureSessionForAudioIfNeeded() {
