@@ -2,6 +2,7 @@
 
 ## 1.2.2
 
+* Requires `camera_extended_platform_interface` ^2.13.0, which has the same API as 1.2.0.
 * Fixes video recording after the camera is disposed while recording, for example when the app goes to the background. `dispose` now clears the recording state, so the next `startVideoRecording` starts a new recording instead of returning silently, and the next `stopVideoRecording` completes. Ported from upstream `camera_android_camerax` 0.7.4+4 ([flutter/flutter#183880](https://github.com/flutter/flutter/issues/183880)).
 * Fixes a leaked thread per photo: `takePicture` and `takePictureAsBytes` created a new single-thread executor for every capture and never shut it down. The capture callbacks now run on the main executor. Ported from upstream `camera_android_camerax` 0.7.4+5 ([flutter/flutter#190523](https://github.com/flutter/flutter/issues/190523)).
 

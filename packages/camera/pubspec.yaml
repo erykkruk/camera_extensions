@@ -21,7 +21,7 @@ flutter:
 dependencies:
   camera_extended_android: ^1.2.0
   camera_extended_ios: ^1.2.0
-  camera_extended_platform_interface: ^1.2.0
+  camera_extended_platform_interface: ^2.13.0
   flutter:
     sdk: flutter
   flutter_plugin_android_lifecycle: ^2.0.2

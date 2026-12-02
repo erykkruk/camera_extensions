@@ -2,6 +2,7 @@
 
 ## 1.2.3
 
+* Requires `camera_extended_platform_interface` ^2.13.0, which has the same API as 1.2.0.
 * Fixes a fatal crash (`Unsupported pixel format type`) on iPhone 17 models. Their cameras offer the lossy compressed `btp2` pixel format, which the Flutter engine cannot render, and at 12 MP and above it is the only format offered. Format selection now skips it for `ResolutionPreset.max`, for every `CameraAspectRatio` other than `ratioDefault`, and when matching `fps`. Ported from upstream `camera_avfoundation` 0.10.1 ([flutter/flutter#175828](https://github.com/flutter/flutter/issues/175828)) and extended to the aspect ratio selection of this fork.
 * `ResolutionPreset.max` with the default aspect ratio no longer picks the square 4032x4032 format of the iPhone 17 front camera. Square output is still available with `CameraAspectRatio.ratio1x1`.
 
