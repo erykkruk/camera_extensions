@@ -5,19 +5,23 @@
 package io.flutter.plugins.camerax;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.robolectric.Shadows.shadowOf;
 
 import android.content.Context;
+import android.os.Looper;
 import android.view.Surface;
 import androidx.annotation.NonNull;
 import androidx.camera.core.ImageCapture;
 import androidx.camera.core.ImageCaptureException;
 import androidx.camera.core.resolutionselector.ResolutionSelector;
+import androidx.test.core.app.ApplicationProvider;
 import java.io.File;
 import java.io.IOException;
 import java.util.concurrent.Executor;
@@ -26,6 +30,7 @@ import kotlin.Unit;
 import kotlin.jvm.functions.Function1;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 import org.robolectric.RobolectricTestRunner;
 
@@ -76,6 +81,8 @@ public class ImageCaptureTest {
     final File mockOutputDir = mock(File.class);
     when(mockContext.getCacheDir()).thenReturn(mockOutputDir);
     when(mockApiRegistrar.getContext()).thenReturn(mockContext);
+    when(mockContext.getMainExecutor()).thenReturn(Runnable::run);
+    when(mockContext.getMainLooper()).thenReturn(Looper.getMainLooper());
 
     final String filename = "myFile.jpg";
     final ImageCaptureProxyApi api =
@@ -173,6 +180,8 @@ public class ImageCaptureTest {
     final File mockOutputDir = mock(File.class);
     when(mockContext.getCacheDir()).thenReturn(mockOutputDir);
     when(mockApiRegistrar.getContext()).thenReturn(mockContext);
+    when(mockContext.getMainExecutor()).thenReturn(Runnable::run);
+    when(mockContext.getMainLooper()).thenReturn(Looper.getMainLooper());
 
     final ImageCaptureException captureException = mock(ImageCaptureException.class);
     final ImageCaptureProxyApi api =
@@ -222,6 +231,49 @@ public class ImageCaptureTest {
               any(ImageCapture.OnImageSavedCallback.class));
       assertEquals(result[0], captureException);
     }
+  }
+
+  @Test
+  public void takePicture_runsCallbackOnTheMainThread() {
+    final ProxyApiRegistrar apiRegistrar = new TestProxyApiRegistrar();
+    apiRegistrar.setContext(ApplicationProvider.getApplicationContext());
+    final PigeonApiImageCapture api = apiRegistrar.getPigeonApiImageCapture();
+    final ImageCapture instance = mock(ImageCapture.class);
+
+    api.takePicture(instance, ResultCompat.asCompatCallback(reply -> null));
+
+    final ArgumentCaptor<Executor> executorCaptor = ArgumentCaptor.forClass(Executor.class);
+    verify(instance)
+        .takePicture(
+            any(ImageCapture.OutputFileOptions.class),
+            executorCaptor.capture(),
+            any(ImageCapture.OnImageSavedCallback.class));
+    assertCallbackRunsOnMainThread(executorCaptor.getValue());
+  }
+
+  @Test
+  public void takePictureAsBytes_runsCallbackOnTheMainThread() {
+    final ProxyApiRegistrar apiRegistrar = new TestProxyApiRegistrar();
+    apiRegistrar.setContext(ApplicationProvider.getApplicationContext());
+    final PigeonApiImageCapture api = apiRegistrar.getPigeonApiImageCapture();
+    final ImageCapture instance = mock(ImageCapture.class);
+
+    api.takePictureAsBytes(instance, ResultCompat.asCompatCallback(reply -> null));
+
+    final ArgumentCaptor<Executor> executorCaptor = ArgumentCaptor.forClass(Executor.class);
+    verify(instance)
+        .takePicture(executorCaptor.capture(), any(ImageCapture.OnImageCapturedCallback.class));
+    assertCallbackRunsOnMainThread(executorCaptor.getValue());
+  }
+
+  private static void assertCallbackRunsOnMainThread(Executor executor) {
+    final Thread[] callbackThread = {null};
+    executor.execute(() -> callbackThread[0] = Thread.currentThread());
+    // A main thread executor posts to the main looper instead of running on a new thread.
+    assertNull(callbackThread[0]);
+
+    shadowOf(Looper.getMainLooper()).idle();
+    assertEquals(Looper.getMainLooper().getThread(), callbackThread[0]);
   }
 
   @Test

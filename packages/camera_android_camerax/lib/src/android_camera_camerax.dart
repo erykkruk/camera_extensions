@@ -543,6 +543,14 @@ class AndroidCameraCameraX extends CameraPlatform {
     await processCameraProvider?.unbindAll();
     await imageAnalysis?.clearAnalyzer();
     await deviceOrientationManager.stopListeningForDeviceOrientationChange();
+
+    // `unbindAll()` finalizes an active recording natively. Without clearing
+    // the Dart state too, the next `startVideoCapturing` (for example after
+    // the app comes back from the background) would return early and the
+    // following `stopVideoRecording` would never complete.
+    recording = null;
+    pendingRecording = null;
+    videoOutputPath = null;
   }
 
   /// The camera has been initialized.
