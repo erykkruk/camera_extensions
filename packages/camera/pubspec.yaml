@@ -19,8 +19,8 @@ flutter:
         default_package: camera_extended_ios
 
 dependencies:
-  camera_extended_android: ^1.2.0
-  camera_extended_ios: ^1.2.0
+  camera_extended_android: ^1.2.2
+  camera_extended_ios: ^1.2.3
   camera_extended_platform_interface: ^2.13.0
   flutter:
     sdk: flutter
