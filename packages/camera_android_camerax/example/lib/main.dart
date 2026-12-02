@@ -7,6 +7,8 @@ import 'dart:io';
 
 import 'package:camera_extended_platform_interface/camera_extended_platform_interface.dart';
 import 'package:flutter/foundation.dart';
+// package:material_ui needs Flutter 3.47+, so keep material.dart for older SDKs.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:video_player/video_player.dart';
