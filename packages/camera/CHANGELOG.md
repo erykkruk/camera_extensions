@@ -1,3 +1,7 @@
+## 1.2.9
+
+- No analyzer warnings on Flutter 3.50, which deprecates `package:flutter/material.dart`. Files that use no Material widgets now import `package:flutter/widgets.dart`. Files that use Material widgets keep the old import with an ignore comment, because its replacement `material_ui` requires Flutter 3.47 or newer. No API or behaviour changes, and the minimum SDK stays the same.
+
 ## 1.2.8
 
 - Android builds work on JDK 22 and newer. Requires `camera_extended_android` 1.2.1. Run `flutter pub upgrade camera_extended_android` if your lockfile pins an older version.

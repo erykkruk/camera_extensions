@@ -2,8 +2,10 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import 'package:camera_extended/camera_extended.dart';
 import 'package:camera_example/main.dart';
+import 'package:camera_extended/camera_extended.dart';
+// package:material_ui needs Flutter 3.47+, so keep material.dart for older SDKs.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
