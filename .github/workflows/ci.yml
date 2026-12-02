@@ -51,3 +51,9 @@ jobs:
           channel: stable
           cache: true
       - run: bash .github/scripts/build_fresh_app.sh ${{ matrix.target }} ${{ matrix.swiftpm }}
+
+  ios-format-utils:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash .github/scripts/ios_format_utils/run.sh
