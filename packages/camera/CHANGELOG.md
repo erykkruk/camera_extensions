@@ -1,3 +1,8 @@
+## 1.2.11
+
+- Fixes the Android build of apps that turn on AGP 9 built-in Kotlin (in `camera_extended_android` 1.2.3).
+- Requires `camera_extended_android` 1.2.3.
+
 ## 1.2.10
 
 - Fixes a crash on iPhone 17 models with `ResolutionPreset.max` or a non-default `CameraAspectRatio` (in `camera_extended_ios` 1.2.3).

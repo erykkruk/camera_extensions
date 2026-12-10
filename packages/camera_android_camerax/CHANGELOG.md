@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.3
+
+* Fixes the Android build of apps that turn on AGP 9 built-in Kotlin (`android.builtInKotlin=true`). The plugin applies the Kotlin Gradle Plugin only when built-in Kotlin is off (AGP 8, or AGP 9 with `android.builtInKotlin=false`), so those apps no longer fail with "The 'org.jetbrains.kotlin.android' plugin is no longer required for Kotlin support since AGP 9.0", and Flutter no longer warns that this plugin applies KGP. `jvmTarget` 17 is set through `kotlin { compilerOptions }`, or `kotlinOptions` on older Kotlin Gradle Plugin versions. No code changed.
+
 ## 1.2.2
 
 * Requires `camera_extended_platform_interface` ^2.13.0, which has the same API as 1.2.0.
