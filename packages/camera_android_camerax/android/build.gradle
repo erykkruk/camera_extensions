@@ -22,7 +22,18 @@ rootProject.allprojects {
 }
 
 apply plugin: 'com.android.library'
-apply plugin: 'kotlin-android'
+
+// AGP 9 compiles Kotlin itself (android.builtInKotlin, on by default) and
+// fails when a plugin also applies the Kotlin Gradle Plugin. Apply KGP only
+// when built-in Kotlin is off: AGP 8, or AGP 9 with android.builtInKotlin=false.
+// pluginManager.apply is used on purpose: Flutter 3.44+ scans plugin build
+// files for `apply plugin: 'kotlin-android'` and warns about them.
+def agpMajorVersion = com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION.tokenize('.')[0].toInteger()
+def builtInKotlinEnabled = agpMajorVersion >= 9 &&
+        providers.gradleProperty('android.builtInKotlin').getOrElse('true').toBoolean()
+if (!builtInKotlinEnabled) {
+    pluginManager.apply('org.jetbrains.kotlin.android')
+}
 
 android {
     namespace = "io.flutter.plugins.camerax"
@@ -32,11 +43,6 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    kotlinOptions {
-        // This must match the Java version provided in compileOptions.
-        jvmTarget = JavaVersion.VERSION_17.toString()
     }
 
     defaultConfig {
@@ -86,4 +92,13 @@ dependencies {
     testImplementation("org.mockito:mockito-inline:5.2.0")
     testImplementation("androidx.test:core:1.7.0")
     testImplementation("org.robolectric:robolectric:4.16")
+}
+
+// KGP 2.x and built-in Kotlin use kotlin.compilerOptions; older KGP versions
+// (still used by apps on older Flutter templates) only have kotlinOptions.
+def kotlinExtension = project.extensions.findByName('kotlin')
+if (kotlinExtension != null && kotlinExtension.hasProperty('compilerOptions')) {
+    kotlinExtension.compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+} else {
+    android.kotlinOptions.jvmTarget = '17'
 }
